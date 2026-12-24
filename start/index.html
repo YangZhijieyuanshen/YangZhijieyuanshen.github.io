@@ -23,9 +23,12 @@
 
   main {
     position: relative; z-index: 3; width: 100%; max-width: 960px;
-    min-height: 100vh; margin: 0 auto; padding: 175px 24px 40px;
-    display: flex; flex-direction: column; justify-content: center;
+    min-height: 100vh; margin: 0 auto; padding: 236px 24px 40px;
+    display: flex; flex-direction: column;
   }
+  /* margin:auto 上下均分剩余空间 → 整体垂直居中；
+     空间不足时 auto 归零，内容从 padding 处向下排，不会被固定搜索框压住 */
+  #content { margin: auto 0; }
   header {
     position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
     z-index: 4; width: min(960px, calc(100% - 48px));
@@ -34,12 +37,43 @@
   .brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 600; letter-spacing: 1px; }
   .brand-icon { width: 28px; height: 28px; border-radius: 8px; object-fit: cover; }
   .tools { display: flex; gap: 10px; }
-  #clock {
+  #hero {
     position: fixed; top: 76px; left: 50%; transform: translateX(-50%);
-    z-index: 4; text-align: center; pointer-events: none;
+    z-index: 4; width: min(560px, calc(100% - 48px)); text-align: center;
+    pointer-events: none;
   }
+  #clock { text-align: center; pointer-events: none; }
   #clock-time { font-size: 40px; font-weight: 600; letter-spacing: 2px; font-variant-numeric: tabular-nums; }
   #clock-date { font-size: 13px; opacity: 0.85; letter-spacing: 1px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  /* ===== 搜索栏 ===== */
+  #search {
+    display: flex; align-items: center; gap: 8px;
+    width: min(520px, 100%); margin: 18px auto 0; padding: 7px 8px 7px 14px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 999px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+    pointer-events: auto;
+  }
+  body.light #search { background: rgba(255, 255, 255, 0.55); border-color: rgba(0, 0, 0, 0.10); }
+  #search:focus-within { border-color: rgba(255, 255, 255, 0.55); }
+  #search-icon { flex: none; width: 17px; height: 17px; opacity: 0.85; }
+  #search-input {
+    flex: 1; min-width: 0; font: inherit; font-size: 14px; color: inherit;
+    background: transparent; border: 0; outline: none; padding: 4px 0;
+  }
+  #search-input::placeholder { color: currentColor; opacity: 0.55; }
+  #search-engine {
+    flex: none; font: inherit; font-size: 12px; color: inherit;
+    background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 999px; padding: 5px 8px; cursor: pointer; outline: none;
+  }
+  body.light #search-engine { background: rgba(255, 255, 255, 0.7); border-color: rgba(0, 0, 0, 0.10); }
+  #search-engine option { background: #1a1c2e; color: #fff; }
+  body.light #search-engine option { background: #fff; color: #1f2937; }
+  #search-go { flex: none; border-radius: 999px; padding: 6px 14px; }
   button {
     font: inherit; font-size: 13px; color: inherit; cursor: pointer;
     background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.25);
@@ -153,14 +187,31 @@
   </div>
 </header>
 
-<div id="clock">
-  <div id="clock-time">--:--:--</div>
-  <div id="clock-date">----.--.--</div>
+<div id="hero">
+  <div id="clock">
+    <div id="clock-time">--:--:--</div>
+    <div id="clock-date">----.--.--</div>
+  </div>
+  <div id="search">
+    <svg id="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line>
+    </svg>
+    <input id="search-input" type="text" list="site-names" placeholder="搜索书签或网页" autocomplete="off" spellcheck="false">
+    <datalist id="site-names"></datalist>
+    <select id="search-engine" aria-label="搜索引擎">
+      <option value="bing">Bing</option>
+      <option value="baidu">百度</option>
+      <option value="google">Google</option>
+    </select>
+    <button id="search-go">搜索</button>
+  </div>
 </div>
 
 <main>
-  <section id="groups"></section>
-  <footer>书签保存在本机浏览器 · 换设备请用「导出 / 导入」</footer>
+  <div id="content">
+    <section id="groups"></section>
+    <footer>书签保存在本机浏览器 · 换设备请用「导出 / 导入」</footer>
+  </div>
 </main>
 
 <div id="bg-panel" class="panel hidden">
@@ -217,6 +268,11 @@ const BUILTIN_ICONS = {"智慧树":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUg
 
 const DB_NAME = 'my-startpage-db';
 const DEFAULT_GROUPS = ['学习刷题', '开发', '娱乐游戏', 'AI 工具'];
+const ENGINES = {
+  bing:   { name: 'Bing',   url: 'https://www.bing.com/search?q=' },
+  baidu:  { name: '百度',   url: 'https://www.baidu.com/s?wd=' },
+  google: { name: 'Google', url: 'https://www.google.com/search?q=' }
+};
 const DEFAULT_SITES = [
   { name: '智慧树', url: 'https://www.zhihuishu.com/', group: '学习刷题' },
   { name: '力扣', url: 'https://leetcode.cn/', group: '学习刷题' },
@@ -233,7 +289,8 @@ const DEFAULT_SITES = [
 
 function loadState() {
   const base = { sites: DEFAULT_SITES.slice(), groups: DEFAULT_GROUPS.slice(),
-                 bg: { mode: 'preset', preset: 'dusk', url: '', mask: 0.35 } };
+                 bg: { mode: 'preset', preset: 'dusk', url: '', mask: 0.35 },
+                 engine: 'bing' };
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   if (!raw || !Array.isArray(raw.sites)) return base;
@@ -241,7 +298,8 @@ function loadState() {
   DEFAULT_SITES.forEach(s => { if (!names.has(s.name)) raw.sites.push(Object.assign({}, s)); });
   const groups = Array.isArray(raw.groups) ? raw.groups.slice() : DEFAULT_GROUPS.slice();
   DEFAULT_GROUPS.forEach(g => { if (!groups.includes(g)) groups.push(g); });
-  return { sites: raw.sites, groups: groups, bg: Object.assign(base.bg, raw.bg) };
+  return { sites: raw.sites, groups: groups, bg: Object.assign(base.bg, raw.bg),
+           engine: ENGINES[raw.engine] ? raw.engine : 'bing' };
 }
 let state = loadState();
 function saveState() { localStorage.setItem(KEY, JSON.stringify(state)); }
@@ -452,7 +510,7 @@ function srgbLin(v) {
 }
 function relLum(c) { return 0.2126 * srgbLin(c[0]) + 0.7152 * srgbLin(c[1]) + 0.0722 * srgbLin(c[2]); }
 
-const CONTRAST_TARGETS = '.brand span, #clock-time, #clock-date, .group-title, .card-name, footer, header button, .group-add, .card-ops button';
+const CONTRAST_TARGETS = '.brand span, #clock-time, #clock-date, .group-title, .card-name, footer, header button, .group-add, .card-ops button, #search-input, #search-engine, #search-go, #search-icon';
 const L_DARK_TEXT = 0.0152;   // #17203a 的相对亮度
 const L_LIGHT_TEXT = 1.0;      // #ffffff
 
@@ -516,6 +574,7 @@ function render() {
     </div>`;
   }).join('');
   $('group-list').innerHTML = allGroups.map(g => `<option value="${esc(g)}"></option>`).join('');
+  $('site-names').innerHTML = state.sites.map(s => `<option value="${esc(s.name)}"></option>`).join('');
 }
 
 let editingIdx = -1;
@@ -626,7 +685,8 @@ $('import-file').onchange = e => {
       state = {
         sites: data.sites,
         groups: Array.isArray(data.groups) ? data.groups : DEFAULT_GROUPS,
-        bg: Object.assign({ mode: 'preset', preset: 'dusk', url: '', mask: 0.35 }, data.bg)
+        bg: Object.assign({ mode: 'preset', preset: 'dusk', url: '', mask: 0.35 }, data.bg),
+        engine: ENGINES[data.engine] ? data.engine : 'bing'
       };
       saveState(); render(); applyBg(); toast('导入成功');
     } catch (err) { toast('导入失败：' + err.message); }
@@ -642,6 +702,37 @@ function tickClock() {
 }
 tickClock();
 setInterval(tickClock, 1000);
+
+/* ===== 搜索：书签优先，匹配不到再走搜索引擎 ===== */
+function doSearch() {
+  const q = $('search-input').value.trim();
+  if (!q) return;
+  const ql = q.toLowerCase();
+  // 1) 书签名称完全匹配
+  let hit = state.sites.find(s => s.name.toLowerCase() === ql);
+  // 2) 输入的是网址 / 域名
+  if (!hit && /^https?:\/\/\S+$/i.test(q)) hit = { url: q };
+  if (!hit && /^[\w-]+(\.[\w-]+)*\.[a-z]{2,}(\/\S*)?$/i.test(q)) hit = { url: 'https://' + q };
+  if (hit) return window.open(hit.url, '_blank', 'noopener');
+  // 3) 兜底：搜索引擎
+  const eng = ENGINES[state.engine] || ENGINES.bing;
+  window.open(eng.url + encodeURIComponent(q), '_blank', 'noopener');
+}
+$('search-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); doSearch(); }
+});
+$('search-go').addEventListener('click', doSearch);
+$('search-engine').value = state.engine;
+$('search-engine').addEventListener('change', e => {
+  state.engine = e.target.value;
+  saveState();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) {
+    e.preventDefault();
+    $('search-input').focus();
+  }
+});
 
 $('brand-icon').src = document.querySelector('link[rel=icon]').href;
 render();
