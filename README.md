@@ -12,8 +12,6 @@
 ├── .nojekyll       关闭 Jekyll 处理
 ├── start/          我的起始页（浏览器主页）
 │   └── index.html
-└── portfolio/      个人作品集（部署中，暂未上线）
-    └── index.html
 ```
 
 ## 访问地址
