@@ -39,7 +39,7 @@
     z-index: 4; text-align: center; pointer-events: none;
   }
   #clock-time { font-size: 40px; font-weight: 600; letter-spacing: 2px; font-variant-numeric: tabular-nums; }
-  #clock-date { font-size: 13px; opacity: 0.75; letter-spacing: 1px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  #clock-date { font-size: 13px; opacity: 0.85; letter-spacing: 1px; margin-top: 2px; font-variant-numeric: tabular-nums; }
   button {
     font: inherit; font-size: 13px; color: inherit; cursor: pointer;
     background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.25);
@@ -96,6 +96,9 @@
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
   }
   body.light .card-name { text-shadow: none; }
+  /* 自适应对比度：由 JS 依据背景实测亮度切换 */
+  .t-dark  { color: #0b1220 !important; text-shadow: 0 0 2px rgba(255, 255, 255, 0.45) !important; }
+  .t-light { color: #ffffff !important; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85), 0 0 10px rgba(0, 0, 0, 0.55) !important; }
   .card-ops { position: absolute; right: 2px; top: 2px; display: none; gap: 3px; }
   .card:hover .card-ops { display: flex; }
   .card-ops button { padding: 2px 6px; font-size: 11px; border-radius: 5px; }
@@ -133,7 +136,7 @@
     padding: 10px 18px; border-radius: 8px; font-size: 13px;
     background: rgba(24, 26, 40, 0.92); border: 1px solid rgba(255, 255, 255, 0.2);
   }
-  footer { margin-top: 40px; text-align: center; font-size: 12px; opacity: 0.55; }
+  footer { margin-top: 40px; text-align: center; font-size: 12px; opacity: 0.72; }
 </style>
 </head>
 <body>
@@ -323,6 +326,7 @@ async function applyBg() {
   const bg = state.bg, v = $('bg-video'), s = $('bg-static');
   clearVideoSrc();
   document.body.classList.toggle('light', isLightBg());
+  invalidateContrastCache();
   updateMask();
   $('mask-range').value = bg.mask;
   document.querySelectorAll('.preset').forEach(p =>
@@ -347,6 +351,145 @@ async function applyBg() {
   s.dataset.preset = bg.preset;
   s.classList.remove('hidden');
   v.classList.add('hidden');
+}
+
+/* ===== 自适应文字对比度：采样背景实际亮度，逐元素切换深/浅色 ===== */
+const PRESET_GRADIENTS = {
+  dusk:   ['#1a1c3a', '#3b2a5a', '#6b3f6b'],
+  ocean:  ['#0b2545', '#134e6f', '#2a9d8f'],
+  forest: ['#102a20', '#1f4d3a', '#4a7c59'],
+  mist:   ['#e8edf5', '#d6e0f0', '#f2e9e4']
+};
+
+const Contrast = {
+  cw: 360, ch: 240, canvas: null, ctx: null, buf: null, gradKey: '', ovCache: new WeakMap(),
+  init() {
+    this.canvas = document.createElement('canvas');
+    this.ctx = this.canvas.getContext('2d', { willReadFrequently: true });
+    this.resize();
+  },
+  resize() {
+    this.ch = Math.max(1, Math.round(this.cw * document.documentElement.clientHeight / document.documentElement.clientWidth));
+    this.canvas.width = this.cw; this.canvas.height = this.ch;
+    this.buf = null; this.gradKey = '';
+    this.ovCache = new WeakMap();
+  },
+  paint() {
+    const ctx = this.ctx, cw = this.cw, ch = this.ch, bg = state.bg;
+    const v = $('bg-video');
+    const videoOn = (bg.mode === 'local' || bg.mode === 'url') && v && !v.classList.contains('hidden');
+    if (videoOn) {
+      if (!v.videoWidth || v.readyState < 2) return false;
+      const vw = v.videoWidth, vh = v.videoHeight;
+      const W = document.documentElement.clientWidth, H = document.documentElement.clientHeight;
+      const scale = Math.max(W / vw, H / vh);          // object-fit: cover
+      const sw = W / scale, sh = H / scale;
+      const sx = (vw - sw) / 2, sy = (vh - sh) / 2;
+      try {
+        ctx.drawImage(v, sx, sy, sw, sh, 0, 0, cw, ch);
+        this.buf = ctx.getImageData(0, 0, cw, ch).data;
+        return true;
+      } catch (e) { return false; }
+    }
+    const key = bg.preset + '|' + cw + 'x' + ch;
+    if (this.gradKey !== key) {
+      const stops = PRESET_GRADIENTS[bg.preset] || PRESET_GRADIENTS.dusk;
+      const rad = 135 * Math.PI / 180;
+      const dx = Math.sin(rad), dy = -Math.cos(rad);
+      const len = Math.abs(cw * dx) + Math.abs(ch * dy);
+      const g = ctx.createLinearGradient(cw / 2 - dx * len / 2, ch / 2 - dy * len / 2,
+                                         cw / 2 + dx * len / 2, ch / 2 + dy * len / 2);
+      g.addColorStop(0, stops[0]); g.addColorStop(0.5, stops[1]); g.addColorStop(1, stops[2]);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch);
+      this.buf = ctx.getImageData(0, 0, cw, ch).data;
+      this.gradKey = key;
+    }
+    return !!this.buf;
+  },
+  sample(rect) {
+    const b = this.buf;
+    if (!b) return null;
+    const cw = this.cw, ch = this.ch;
+    const W = document.documentElement.clientWidth, H = document.documentElement.clientHeight;
+    let x0 = Math.floor(rect.left / W * cw), x1 = Math.ceil(rect.right / W * cw);
+    let y0 = Math.floor(rect.top / H * ch), y1 = Math.ceil(rect.bottom / H * ch);
+    if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0;
+    if (x1 > cw) x1 = cw; if (y1 > ch) y1 = ch;
+    if (x1 <= x0 || y1 <= y0) return null;
+    let r = 0, g = 0, bl = 0, n = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const i = (y * cw + x) * 4; r += b[i]; g += b[i + 1]; bl += b[i + 2]; n++;
+    }
+    return n ? [r / n, g / n, bl / n] : null;
+  },
+  overlays(el) {
+    let list = this.ovCache.get(el);
+    if (list) return list;
+    list = [];
+    let node = el;
+    while (node && node !== document.body) {
+      const c = parseColor(getComputedStyle(node).backgroundColor);
+      if (c && c[3] > 0.01) list.push(c);
+      node = node.parentElement;
+    }
+    list.reverse();
+    this.ovCache.set(el, list);
+    return list;
+  }
+};
+
+function parseColor(s) {
+  const m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?\s*\)/.exec(s || '');
+  if (!m) return null;
+  return [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]];
+}
+function invalidateContrastCache() {
+  Contrast.ovCache = new WeakMap();
+}
+function srgbLin(v) {
+  const s = v / 255;
+  return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+}
+function relLum(c) { return 0.2126 * srgbLin(c[0]) + 0.7152 * srgbLin(c[1]) + 0.0722 * srgbLin(c[2]); }
+
+const CONTRAST_TARGETS = '.brand span, #clock-time, #clock-date, .group-title, .card-name, footer, header button, .group-add, .card-ops button';
+const L_DARK_TEXT = 0.0152;   // #17203a 的相对亮度
+const L_LIGHT_TEXT = 1.0;      // #ffffff
+
+function refreshContrast() {
+  const targets = document.querySelectorAll(CONTRAST_TARGETS);
+  if (!Contrast.ctx || !Contrast.paint()) {
+    // 无法采样（视频未就绪或跨域污染画布）→ 退回白字 + 强阴影
+    targets.forEach(el => { el.classList.add('t-light'); el.classList.remove('t-dark'); });
+    return;
+  }
+  const lightBg = isLightBg();
+  const maskA = lightBg ? state.bg.mask * 0.3 : state.bg.mask;
+  const maskRGB = lightBg ? [255, 255, 255] : [0, 0, 0];
+  targets.forEach(el => {
+    const rect = el.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) return;
+    const avg = Contrast.sample(rect);
+    if (!avg) return;
+    let c = avg.slice();
+    c = c.map((v, i) => v * (1 - maskA) + maskRGB[i] * maskA);
+    Contrast.overlays(el).forEach(o => {
+      c = c.map((v, i) => v * (1 - o[3]) + o[i] * o[3]);
+    });
+    const L = relLum(c);
+    const crW = (L_LIGHT_TEXT + 0.05) / (L + 0.05);
+    const crD = (L + 0.05) / (L_DARK_TEXT + 0.05);
+    const wantDark = crD > crW;
+    const cur = el.dataset.tone;
+    if (cur && cur !== (wantDark ? 'dark' : 'light')) {
+      const curRatio = cur === 'dark' ? crD : crW;
+      const newRatio = wantDark ? crD : crW;
+      if (newRatio < curRatio * 1.12) return;   // 迟滞，避免来回闪
+    }
+    el.dataset.tone = wantDark ? 'dark' : 'light';
+    el.classList.toggle('t-dark', wantDark);
+    el.classList.toggle('t-light', !wantDark);
+  });
 }
 
 function render() {
@@ -459,6 +602,7 @@ $('mask-range').oninput = e => {
   state.bg.mask = Number(e.target.value);
   updateMask();
   saveState();
+  refreshContrast();
 };
 
 $('btn-export').onclick = () => {
@@ -502,6 +646,10 @@ setInterval(tickClock, 1000);
 $('brand-icon').src = document.querySelector('link[rel=icon]').href;
 render();
 applyBg();
+Contrast.init();
+refreshContrast();
+setInterval(refreshContrast, 600);
+window.addEventListener('resize', () => { Contrast.resize(); refreshContrast(); });
 </script>
 </body>
 </html>
