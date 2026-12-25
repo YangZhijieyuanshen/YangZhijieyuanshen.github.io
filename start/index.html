@@ -282,21 +282,27 @@ const ENGINES = {
 };
 const DEFAULT_SITES = [
   { name: '智慧树', url: 'https://www.zhihuishu.com/', group: '学习刷题' },
-  { name: '力扣', url: 'https://leetcode.cn/', group: '学习刷题' },
+  { name: '力扣', url: 'https://leetcode.cn/', group: '学习刷题',
+    icon: 'https://assets.leetcode.cn/aliyun-lc-upload/uploaded_files/2021/03/73c9f099-abbe-4d94-853f-f8abffd459cd/leetcode.png?x-oss-process=image%2Fformat%2Cwebp' },
   { name: '蓝桥云课', url: 'https://www.lanqiao.cn/', group: '学习刷题' },
-  { name: '洛谷', url: 'https://www.luogu.com.cn/', group: '学习刷题' },
+  { name: '洛谷', url: 'https://www.luogu.com.cn/', group: '学习刷题',
+    icon: 'https://fecdn.luogu.com.cn/columba/static.08b304e3faa27052.logo-full.png' },
   { name: 'GitHub', url: 'https://github.com/', group: '开发' },
   { name: '抖音', url: 'https://www.douyin.com/', group: '娱乐游戏' },
   { name: '云·原神', url: 'https://ys.mihoyo.com/cloud/', group: '娱乐游戏' },
   { name: '云·星穹铁道', url: 'https://sr.mihoyo.com/cloud/', group: '娱乐游戏' },
   { name: '哔哩哔哩', url: 'https://www.bilibili.com/', group: '娱乐游戏' },
   { name: '豆包', url: 'https://www.doubao.com/chat/', group: 'AI 工具' },
-  { name: '千问', url: 'https://www.tongyi.com/', group: 'AI 工具' }
+  { name: '千问', url: 'https://www.tongyi.com/', group: 'AI 工具' },
+  { name: 'deepseek', url: 'https://platform.deepseek.com/usage', group: '开发',
+    icon: 'https://ts3.tc.mm.bing.net/th/id/ODF.ON6q7xScXSXj-aWdw1aRpQ?w=32&h=32&qlt=92&pcl=fffffa&o=6&pid=1.2' },
+  { name: 'xiaomi-mimo', url: 'https://mimo.mi.com/', group: '开发',
+    icon: 'https://mimo.mi.com/static/mimo-code.a1594b207bbc4bee.svg' }
 ];
 
 function loadState() {
   const base = { sites: DEFAULT_SITES.slice(), groups: DEFAULT_GROUPS.slice(),
-                 bg: { mode: 'preset', preset: 'dusk', url: '', mask: 0.35 },
+                 bg: { mode: 'preset', preset: 'dusk', url: '', mask: 0 },
                  engine: 'bing' };
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
