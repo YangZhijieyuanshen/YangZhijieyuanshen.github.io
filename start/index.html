@@ -21,28 +21,34 @@
   #bg-mask { z-index: 2; background: rgba(0, 0, 0, 0.35); pointer-events: none; }
   body.light { color: #1f2937; }
 
+  /* 顶部渐变遮罩：滚动时内容从固定 header 下方淡出，避免文字与卡片直接叠字 */
+  #top-fade {
+    position: fixed; top: 0; left: 0; right: 0; height: 104px; z-index: 4;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0));
+    pointer-events: none; opacity: 0;
+  }
+  body.light #top-fade { background: linear-gradient(to bottom, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0)); }
+
   main {
     position: relative; z-index: 3; width: 100%; max-width: 960px;
-    min-height: 100vh; margin: 0 auto; padding: 236px 24px 40px;
+    min-height: 100vh; margin: 0 auto; padding: 96px 24px 40px;
     display: flex; flex-direction: column;
   }
-  /* margin:auto 上下均分剩余空间 → 整体垂直居中；
-     空间不足时 auto 归零，内容从 padding 处向下排，不会被固定搜索框压住 */
-  #content { margin: auto 0; }
+  /* margin:auto 上下均分剩余空间 → 整块内容垂直居中；
+     内容超高时 auto 归零，从 padding 处向下排，不会被固定 header 压住 */
+  #page { margin: auto 0; }
+  #content { margin-top: 40px; }
   header {
     position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
-    z-index: 4; width: min(960px, calc(100% - 48px));
+    z-index: 5; width: min(960px, calc(100% - 48px));
     display: flex; justify-content: space-between; align-items: center;
   }
   .brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 600; letter-spacing: 1px; }
   .brand-icon { width: 28px; height: 28px; border-radius: 8px; object-fit: cover; }
   .tools { display: flex; gap: 10px; }
-  #hero {
-    position: fixed; top: 76px; left: 50%; transform: translateX(-50%);
-    z-index: 4; width: min(560px, calc(100% - 48px)); text-align: center;
-    pointer-events: none;
-  }
-  #clock { text-align: center; pointer-events: none; }
+  /* 时钟 + 搜索栏：文档流内，随页面滚动 */
+  #hero { width: 100%; text-align: center; }
+  #clock { text-align: center; }
   #clock-time { font-size: 40px; font-weight: 600; letter-spacing: 2px; font-variant-numeric: tabular-nums; }
   #clock-date { font-size: 13px; opacity: 0.85; letter-spacing: 1px; margin-top: 2px; font-variant-numeric: tabular-nums; }
 
@@ -55,7 +61,6 @@
     border-radius: 999px;
     backdrop-filter: blur(12px);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
-    pointer-events: auto;
   }
   body.light #search { background: rgba(255, 255, 255, 0.55); border-color: rgba(0, 0, 0, 0.10); }
   #search:focus-within { border-color: rgba(255, 255, 255, 0.55); }
@@ -177,6 +182,7 @@
 <div id="bg-static" data-preset="dusk"></div>
 <video id="bg-video" class="hidden" autoplay muted loop playsinline></video>
 <div id="bg-mask"></div>
+<div id="top-fade"></div>
 
 <header>
   <div class="brand"><img id="brand-icon" class="brand-icon" alt=""><span>我的起始页</span></div>
@@ -187,30 +193,31 @@
   </div>
 </header>
 
-<div id="hero">
-  <div id="clock">
-    <div id="clock-time">--:--:--</div>
-    <div id="clock-date">----.--.--</div>
-  </div>
-  <div id="search">
-    <svg id="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-      <circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line>
-    </svg>
-    <input id="search-input" type="text" list="site-names" placeholder="搜索书签或网页" autocomplete="off" spellcheck="false">
-    <datalist id="site-names"></datalist>
-    <select id="search-engine" aria-label="搜索引擎">
-      <option value="bing">Bing</option>
-      <option value="baidu">百度</option>
-      <option value="google">Google</option>
-    </select>
-    <button id="search-go">搜索</button>
-  </div>
-</div>
-
 <main>
-  <div id="content">
-    <section id="groups"></section>
-    <footer>书签保存在本机浏览器 · 换设备请用「导出 / 导入」</footer>
+  <div id="page">
+    <div id="hero">
+      <div id="clock">
+        <div id="clock-time">--:--:--</div>
+        <div id="clock-date">----.--.--</div>
+      </div>
+      <div id="search">
+        <svg id="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line>
+        </svg>
+        <input id="search-input" type="text" list="site-names" placeholder="搜索书签或网页" autocomplete="off" spellcheck="false">
+        <datalist id="site-names"></datalist>
+        <select id="search-engine" aria-label="搜索引擎">
+          <option value="bing">Bing</option>
+          <option value="baidu">百度</option>
+          <option value="google">Google</option>
+        </select>
+        <button id="search-go">搜索</button>
+      </div>
+    </div>
+    <div id="content">
+      <section id="groups"></section>
+      <footer>书签保存在本机浏览器 · 换设备请用「导出 / 导入」</footer>
+    </div>
   </div>
 </main>
 
@@ -513,6 +520,27 @@ function relLum(c) { return 0.2126 * srgbLin(c[0]) + 0.7152 * srgbLin(c[1]) + 0.
 const CONTRAST_TARGETS = '.brand span, #clock-time, #clock-date, .group-title, .card-name, footer, header button, .group-add, .card-ops button, #search-input, #search-engine, #search-go, #search-icon';
 const L_DARK_TEXT = 0.0152;   // #17203a 的相对亮度
 const L_LIGHT_TEXT = 1.0;      // #ffffff
+const FADE_H = 104;            // #top-fade 高度，与 CSS 一致
+
+/* 顶部渐变遮罩在给定纵向区间上的平均不透明度 */
+function fadeAlpha(top, bottom) {
+  const y0 = Math.max(top, 0), y1 = Math.min(bottom, FADE_H);
+  if (y1 <= y0) return 0;
+  let sum = 0, N = 8;
+  for (let i = 0; i < N; i++) {
+    const y = y0 + (y1 - y0) * (i + 0.5) / N;
+    sum += 1 - y / FADE_H;
+  }
+  return sum / N;
+}
+
+/* 遮罩当前实际不透明度（未滚动时为 0，渐显过程中为过渡值） */
+function fadeOpacity() {
+  const el = $('top-fade');
+  if (!el) return 0;
+  const v = parseFloat(el.style.opacity);
+  return isNaN(v) ? 0 : v;
+}
 
 function refreshContrast() {
   const targets = document.querySelectorAll(CONTRAST_TARGETS);
@@ -524,6 +552,9 @@ function refreshContrast() {
   const lightBg = isLightBg();
   const maskA = lightBg ? state.bg.mask * 0.3 : state.bg.mask;
   const maskRGB = lightBg ? [255, 255, 255] : [0, 0, 0];
+  // header 在遮罩之上：文字未被压暗，但背后背景被压暗 → 采样值需补上这层
+  const fadeRGB = lightBg ? [255, 255, 255] : [0, 0, 0];
+  const fadeMax = lightBg ? 0.62 : 0.42;
   targets.forEach(el => {
     const rect = el.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) return;
@@ -534,6 +565,10 @@ function refreshContrast() {
     Contrast.overlays(el).forEach(o => {
       c = c.map((v, i) => v * (1 - o[3]) + o[i] * o[3]);
     });
+    if (el.closest('header')) {
+      const fa = fadeAlpha(rect.top, rect.bottom) * fadeMax * fadeOpacity();
+      if (fa > 0) c = c.map((v, i) => v * (1 - fa) + fadeRGB[i] * fa);
+    }
     const L = relLum(c);
     const crW = (L_LIGHT_TEXT + 0.05) / (L + 0.05);
     const crD = (L + 0.05) / (L_DARK_TEXT + 0.05);
@@ -733,6 +768,28 @@ document.addEventListener('keydown', e => {
     $('search-input').focus();
   }
 });
+
+/* 滚动后显示顶部渐变遮罩，让内容从固定 header 下方淡出。
+   遮罩不透明度由 JS 直接写入 style，不依赖 CSS transition —— 对比度模块
+   需要读取精确的当前值来算 header 文字该用深色还是浅色。 */
+let fadeTarget = 0, fadeCurrent = 0, fadeRAF = 0;
+function applyFade() {
+  fadeRAF = 0;
+  const step = fadeCurrent + (fadeTarget - fadeCurrent) * 0.25;
+  if (Math.abs(fadeTarget - step) < 0.01) { fadeCurrent = fadeTarget; }
+  else { fadeCurrent = step; fadeRAF = requestAnimationFrame(applyFade); }
+  $('top-fade').style.opacity = fadeCurrent;
+  refreshContrast();
+}
+function setFade(on) {
+  const t = on ? 1 : 0;
+  if (t === fadeTarget) return;
+  fadeTarget = t;
+  if (!fadeRAF) fadeRAF = requestAnimationFrame(applyFade);
+}
+window.addEventListener('scroll', () => {
+  setFade(window.scrollY > 8);
+}, { passive: true });
 
 $('brand-icon').src = document.querySelector('link[rel=icon]').href;
 render();
