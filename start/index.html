@@ -189,6 +189,7 @@
   <div class="tools">
     <button id="btn-export">导出</button>
     <button id="btn-import">导入</button>
+    <button id="btn-group">+ 分类</button>
     <button id="btn-bg">背景</button>
   </div>
 </header>
@@ -670,6 +671,15 @@ $('btn-save').onclick = () => {
 };
 $('btn-cancel').onclick = closeModal;
 $('modal-mask').onclick = closeModal;
+
+$('btn-group').onclick = () => {
+  const name = prompt('新分类名称');
+  if (!name) return;
+  const g = name.trim();
+  if (!g) return;
+  if (state.groups.includes(g) || state.sites.some(s => s.group === g)) return toast('分类已存在');
+  state.groups.push(g); saveState(); render(); toast('已新建分类');
+};
 
 $('btn-bg').onclick = () => $('bg-panel').classList.toggle('hidden');
 $('presets').onclick = e => {
